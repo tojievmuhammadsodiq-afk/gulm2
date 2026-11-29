@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Для тебя, Гулм ♥</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #f5ebe0 50%, #fae1dd 100%);
+            color: #4a3f3d;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .font-serif-custom {
+            font-family: 'Cormorant Garamond', serif;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 20px 50px rgba(164, 93, 108, 0.12), 0 4px 15px rgba(0, 0, 0, 0.03);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #b56576 0%, #9e475b 100%);
+            color: white;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            box-shadow: 0 8px 20px rgba(181, 101, 118, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 25px rgba(181, 101, 118, 0.42);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .step-section {
+            display: none;
+            animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .step-section.active {
+            display: block;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(22px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            15% { transform: scale(1.18); }
+            30% { transform: scale(1); }
+            45% { transform: scale(1.12); }
+        }
+
+        .heart-beat {
+            display: inline-block;
+            animation: heartbeat 2.2s infinite ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        .shake-anim {
+            animation: shake 0.45s ease-in-out;
+        }
+
+        .floating-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.45;
+            animation: floatUp linear infinite;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(105vh) rotate(0deg) scale(0.8);
+                opacity: 0;
+            }
+            15% { opacity: 0.5; }
+            85% { opacity: 0.5; }
+            100% {
+                transform: translateY(-10vh) rotate(360deg) scale(1.1);
+                opacity: 0;
+            }
+        }
+
+        .music-bar {
+            width: 3px;
+            background-color: #b56576;
+            border-radius: 999px;
+            transition: height 0.2s ease;
+        }
+
+        .playing .music-bar:nth-child(1) { animation: soundWave 0.8s infinite ease-in-out; }
+        .playing .music-bar:nth-child(2) { animation: soundWave 0.6s infinite ease-in-out 0.2s; }
+        .playing .music-bar:nth-child(3) { animation: soundWave 0.9s infinite ease-in-out 0.4s; }
+        .playing .music-bar:nth-child(4) { animation: soundWave 0.7s infinite ease-in-out 0.1s; }
+
+        @keyframes soundWave {
+            0%, 100% { height: 5px; }
+            50% { height: 16px; }
+        }
+
+        .photo-frame {
+            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease;
+        }
+
+        .photo-frame:hover {
+            transform: translateY(-4px) scale(1.01);
+            box-shadow: 0 16px 35px rgba(164, 93, 108, 0.18);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-6 relative selection:bg-rose-200 selection:text-rose-900">
+
+    <!-- Контейнер для фоновых сердечек -->
+    <div id="particles-container" class="fixed inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+    <!-- Плавающая кнопка управления музыкой -->
+    <div class="fixed top-4 right-4 z-50 flex items-center gap-2">
+        <button id="music-toggle" type="button" class="glass-card px-4 py-2.5 rounded-full flex items-center gap-2.5 text-xs sm:text-sm font-medium text-[#7d4e57] hover:bg-white transition cursor-pointer shadow-md">
+            <div id="music-bars" class="flex items-end gap-0.5 h-4">
+                <span class="music-bar h-1.5"></span>
+                <span class="music-bar h-2.5"></span>
+                <span class="music-bar h-1.5"></span>
+                <span class="music-bar h-2"></span>
+            </div>
+            <span id="music-status-text">Konsta — Alohida</span>
+        </button>
+    </div>
+
+    <!-- Главный контейнер -->
+    <main class="w-full max-w-2xl relative z-10 my-auto pt-12 sm:pt-8">
+
+        <!-- ЭКРАН 1: Вопрос с убегающей кнопкой "Нет" -->
+        <section id="step-1" class="step-section active glass-card rounded-3xl p-8 sm:p-12 text-center relative overflow-hidden min-h-[380px] flex flex-col justify-center items-center">
+            <p class="text-[11px] sm:text-xs tracking-[0.25em] uppercase text-[#a38b88] mb-4 font-medium">
+                ПОДОЖДИ ОДНУ МИНУТКУ
+            </p>
+            <h1 class="font-serif-custom text-4xl sm:text-5xl md:text-6xl font-semibold text-[#5c4745] leading-tight mb-4">
+                Я хочу сказать тебе кое-что... <span class="text-[#b56576] heart-beat">♥</span>
+            </h1>
+            <p class="text-base sm:text-lg text-[#6e5d5b] mb-8 font-normal">
+                Ты готова меня выслушать?
+            </p>
+
+            <div class="flex items-center justify-center gap-4 relative w-full h-14">
+                <button id="btn-yes" type="button" class="btn-primary px-8 py-3 rounded-full font-medium text-sm sm:text-base cursor-pointer z-20 flex items-center gap-2">
+                    <span>Да</span>
+                    <span>💔</span>
+                </button>
+                <button id="btn-no" type="button" class="px-8 py-3 rounded-full font-medium text-sm sm:text-base bg-[#b8aeac] text-white hover:bg-[#a89d9b] transition-all duration-200 cursor-pointer z-30 shadow-sm">
+                    Нет
+                </button>
+            </div>
+
+            <p id="no-hint" class="text-xs sm:text-sm text-[#9c8481] mt-6 min-h-[20px] transition-opacity duration-300"></p>
+        </section>
+
+        <!-- ЭКРАН 2: Признание -->
+        <section id="step-2" class="step-section glass-card rounded-3xl p-8 sm:p-12 text-center">
+            <div class="text-4xl sm:text-5xl mb-5 heart-beat">❤️</div>
+            <h2 class="font-serif-custom text-4xl sm:text-5xl font-semibold text-[#5c4745] mb-4">
+                Я люблю тебя, Гулм
+            </h2>
+            <p class="text-sm sm:text-base text-[#6e5d5b] max-w-md mx-auto leading-relaxed mb-8">
+                И я очень прошу тебя: выслушай меня до конца. Мне есть что сказать, и эти слова идут от самого сердца.
+            </p>
+            <button id="btn-to-step-3" type="button" class="btn-primary px-8 py-3.5 rounded-full font-medium text-sm sm:text-base cursor-pointer inline-flex items-center gap-2">
+                <span>Хорошо, продолжай</span>
+                <span>💌</span>
+            </button>
+        </section>
+
+        <!-- ЭКРАН 3: Секретное слово -->
+        <section id="step-3" class="step-section glass-card rounded-3xl p-8 sm:p-12 text-center">
+            <p class="text-[11px] sm:text-xs tracking-[0.25em] uppercase text-[#a38b88] mb-3 font-medium">
+                МАЛЕНЬКИЙ СЮРПРИЗ ДЛЯ ТЕБЯ
+            </p>
+            <h2 class="font-serif-custom text-4xl sm:text-5xl font-semibold text-[#5c4745] mb-3">
+                Для тебя <span class="text-[#b56576]">♥</span>
+            </h2>
+            <p class="text-sm sm:text-base text-[#6e5d5b] mb-6">
+                У меня есть кое-что, что я давно хотел тебе сказать...
+            </p>
+
+            <div class="text-4xl mb-4">✉️</div>
+
+            <h3 class="font-serif-custom text-2xl sm:text-3xl font-semibold text-[#5c4745] mb-2">
+                Но сначала один вопрос
+            </h3>
+            <p class="text-sm sm:text-base font-semibold text-[#4a3f3d] mb-1">
+                Как я тебя называю?
+            </p>
+            <p class="text-xs sm:text-sm text-[#9c8481] mb-6">
+                Подсказка: я раньше именно так сохранил тебя в своём телефоне 🙈
+            </p>
+
+            <form id="secret-form" class="max-w-sm mx-auto space-y-4">
+                <input 
+                    id="secret-input" 
+                    type="text" 
+                    placeholder="Введи секретное слово" 
+                    autocomplete="off"
+                    class="w-full px-5 py-3.5 rounded-full border-2 border-[#d8b4bc] bg-white/90 text-center text-[#4a3f3d] placeholder-[#b5a3a0] focus:outline-none focus:border-[#b56576] transition text-sm sm:text-base"
+                >
+                <p id="secret-error" class="text-xs text-rose-600 hidden font-medium">
+                    Не совсем так... Вспомни, как я тебя называю 💕
+                </p>
+                <button type="submit" class="btn-primary px-8 py-3.5 rounded-full font-medium text-sm sm:text-base cursor-pointer inline-flex items-center gap-2">
+                    <span>Открыть письмо</span>
+                    <span>♥</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- ЭКРАН 4: Главное письмо + Галерея воспоминаний -->
+        <div id="step-4" class="step-section space-y-6 pb-10">
+            
+            <!-- Карточка с письмом -->
+            <section class="glass-card rounded-3xl p-7 sm:p-12">
+                <div class="text-center mb-8">
+                    <p class="text-[11px] sm:text-xs tracking-[0.25em] uppercase text-[#a38b88] mb-3 font-medium">
+                        ОТ ВСЕГО СЕРДЦА
+                    </p>
+                    <div class="text-4xl mb-3 heart-beat">💌</div>
+                    <h2 class="font-serif-custom text-5xl sm:text-6xl font-semibold text-[#5c4745] mb-2">
+                        Гулм...
+                    </h2>
+                    <p class="text-xs sm:text-sm text-[#9c8481]">
+                        Это письмо — для тебя.
+                    </p>
+                </div>
+
+                <!-- Текст письма -->
+                <div class="space-y-5 text-sm sm:text-base text-[#4f4240] leading-relaxed font-normal">
+                    <p>
+                        Я долго думал, как начать это письмо, и, наверное, самые важные слова всегда сложнее всего произнести.
+                    </p>
+                    <p>
+                        Прежде всего, я хочу попросить у тебя прощения. Если мои слова, поступки или невнимательность причинили тебе боль, мне искренне жаль.
+                    </p>
+                    <p>
+                        Я не хочу искать оправдания или перекладывать ответственность. Возможно, я не всегда правильно выражал свои чувства, не всегда находил нужные слова и не всегда понимал, что ты чувствуешь.
+                    </p>
+                    <p>
+                        Но я хочу, чтобы ты знала одну вещь: ты для меня не просто человек, с которым я однажды познакомился. Ты стала частью моих мыслей, воспоминаний и моментов, которые мне дороги.
+                    </p>
+                    <p>
+                        Я не знаю, что ты почувствуешь, прочитав это письмо. И не хочу требовать от тебя каких-либо ответов или решений.
+                    </p>
+                    <p>
+                        Просто мне хотелось сказать то, что, возможно, я должен был сказать раньше.
+                    </p>
+                    <p>
+                        Спасибо тебе за каждый тёплый момент, за улыбки, за разговоры и за воспоминания, которые останутся со мной.
+                    </p>
+                    <p class="font-semibold text-[#5c4745] pt-2 text-base sm:text-lg">
+                        Прости меня, Гулм.
+                    </p>
+                </div>
+
+                <!-- Подпись -->
+                <div class="mt-8 text-right italic font-serif-custom text-lg sm:text-xl text-[#7d6865]">
+                    С теплом,<br>
+                    тот, кто хотел, чтобы ты прочитала эти слова. <span class="text-[#b56576] not-italic">♥</span>
+                </div>
+            </section>
+
+            <!-- Карточка с воспоминаниями (Фото и Видео) -->
+            <section class="glass-card rounded-3xl p-7 sm:p-10 text-center">
+                <p class="text-[11px] sm:text-xs tracking-[0.25em] uppercase text-[#a38b88] mb-2 font-medium">
+                    НАШИ ВОСПОМИНАНИЯ
+                </p>
+                <h3 class="font-serif-custom text-3xl sm:text-4xl font-semibold text-[#5c4745] mb-7">
+                    Моменты, которые мне дороги
+                </h3>
+
+                <div class="space-y-6">
+                    <!-- Главное широкое фото -->
+                    <div class="photo-frame bg-white/90 p-3 rounded-2xl shadow-sm">
+                        <div class="overflow-hidden rounded-xl aspect-[4/3] bg-[#f3e9e7] relative">
+                            <img 
+                                src="photo1.jpg" 
+                                alt="Один из наших общих моментов" 
+                                class="w-full h-full object-cover"
+                                onerror="this.src='https://placehold.co/800x600/f5ebe0/8c6d69?text=Наше+главное+фото+(photo1.jpg)'"
+                            >
+                        </div>
+                        <p class="text-xs sm:text-sm text-[#8c7673] mt-3 font-medium">
+                            Один из наших общих моментов
+                        </p>
+                    </div>
+
+                    <!-- Два вертикальных фото рядом -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div class="photo-frame bg-white/90 p-3 rounded-2xl shadow-sm flex flex-col justify-between">
+                            <div class="overflow-hidden rounded-xl aspect-[3/4] bg-[#f3e9e7]">
+                                <img 
+                                    src="photo2.jpg" 
+                                    alt="Вечер, который хочется помнить" 
+                                    class="w-full h-full object-cover"
+                                    onerror="this.src='https://placehold.co/600x800/f5ebe0/8c6d69?text=Вечерняя+прогулка+(photo2.jpg)'"
+                                >
+                            </div>
+                            <p class="text-xs sm:text-sm text-[#8c7673] mt-3 font-medium">
+                                Вечер, который хочется помнить
+                            </p>
+                        </div>
+
+                        <div class="photo-frame bg-white/90 p-3 rounded-2xl shadow-sm flex flex-col justify-between">
+                            <div class="overflow-hidden rounded-xl aspect-[3/4] bg-[#f3e9e7]">
+                                <img 
+                                    src="photo3.jpg" 
+                                    alt="Даже маленькие воспоминания важны" 
+                                    class="w-full h-full object-cover"
+                                    onerror="this.src='https://placehold.co/600x800/f5ebe0/8c6d69?text=Наш+звонок+(photo3.jpg)'"
+                                >
+                            </div>
+                            <p class="text-xs sm:text-sm text-[#8c7673] mt-3 font-medium">
+                                Даже маленькие воспоминания важны
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Ещё три совместных фото -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="photo-frame bg-white/90 p-2.5 rounded-2xl shadow-sm flex flex-col justify-between">
+                            <div class="overflow-hidden rounded-xl aspect-[4/3] bg-[#f3e9e7]">
+                                <img 
+                                    src="photo4.jpg" 
+                                    alt="Ночной город и мы" 
+                                    class="w-full h-full object-cover"
+                                    onerror="this.src='https://placehold.co/600x450/f5ebe0/8c6d69?text=Фото+4+(photo4.jpg)'"
+                                >
+                            </div>
+                            <p class="text-xs text-[#8c7673] mt-2.5 font-medium">
+                                Огни города и ты рядом
+                            </p>
+                        </div>
+
+                        <div class="photo-frame bg-white/90 p-2.5 rounded-2xl shadow-sm flex flex-col justify-between">
+                            <div class="overflow-hidden rounded-xl aspect-[4/3] bg-[#f3e9e7]">
+                                <img 
+                                    src="photo5.jpg" 
+                                    alt="Твоя улыбка" 
+                                    class="w-full h-full object-cover"
+                                    onerror="this.src='https://placehold.co/600x450/f5ebe0/8c6d69?text=Фото+5+(photo5.jpg)'"
+                                >
+                            </div>
+                            <p class="text-xs text-[#8c7673] mt-2.5 font-medium">
+                                Самые тёплые взгляды
+                            </p>
+                        </div>
+
+                        <div class="photo-frame bg-white/90 p-2.5 rounded-2xl shadow-sm flex flex-col justify-between">
+                            <div class="overflow-hidden rounded-xl aspect-[4/3] bg-[#f3e9e7]">
+                                <img 
+                                    src="photo6.jpg" 
+                                    alt="Мгновения счастья" 
+                                    class="w-full h-full object-cover"
+                                    onerror="this.src='https://placehold.co/600x450/f5ebe0/8c6d69?text=Фото+6+(photo6.jpg)'"
+                                >
+                            </div>
+                            <p class="text-xs text-[#8c7673] mt-2.5 font-medium">
+                                Мгновения, которые греют душу
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Блок с видео и фото со звонка -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
+                        <div class="photo-frame bg-white/90 p-3 rounded-2xl shadow-sm flex flex-col justify-between">
+                            <div class="overflow-hidden rounded-xl aspect-[9/16] max-h-[440px] mx-auto w-full bg-[#2b2322] relative flex items-center justify-center">
+                                <video 
+                                    id="memory-video"
+                                    src="video1.mp4" 
+                                    controls 
+                                    playsinline
+                                    preload="metadata"
+                                    class="w-full h-full object-cover rounded-xl"
+                                ></video>
+                            </div>
+                            <p class="text-xs sm:text-sm text-[#7d4e57] mt-3 font-semibold leading-snug">
+                                Я хочу, чтобы ты была всегда радостная и счастливая ❤️
+                            </p>
+                        </div>
+
+                        <div class="photo-frame bg-white/90 p-3 rounded-2xl shadow-sm flex flex-col justify-between">
+                            <div class="overflow-hidden rounded-xl aspect-[9/16] max-h-[440px] mx-auto w-full bg-[#f3e9e7]">
+                                <img 
+                                    src="photo7.jpg" 
+                                    alt="Наши разговоры перед сном" 
+                                    class="w-full h-full object-cover"
+                                    onerror="this.src='https://placehold.co/600x900/f5ebe0/8c6d69?text=Звонок+(photo7.jpg)'"
+                                >
+                            </div>
+                            <p class="text-xs sm:text-sm text-[#8c7673] mt-3 font-medium leading-snug">
+                                Даже на расстоянии мы всегда рядом
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Финальная фраза -->
+                <div class="mt-10 pt-8 border-t border-[#e8d8d5]">
+                    <p class="font-serif-custom text-2xl sm:text-3xl text-[#5c4745] leading-snug">
+                        Некоторые люди становятся особенными незаметно...<br>
+                        <span class="text-[#9c8481]">Ты — одна из них.</span> <span class="text-[#b56576] heart-beat">❤️</span>
+                    </p>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- Футер -->
+    <footer class="relative z-10 text-center py-4 text-xs text-[#a38b88]">
+        Сделано с искренностью и теплом
+    </footer>
+
+    <!-- Локальный файл Alohida.mp3 + скрытый YouTube-плеер для Konsta - Alohida -->
+    <audio id="custom-audio" loop preload="auto">
+        <source src="Alohida.mp3" type="audio/mpeg">
+        <source src="music.mp3" type="audio/mpeg">
+    </audio>
+    <div id="yt-player-container" class="fixed -left-[9999px] -top-[9999px] w-1 h-1 opacity-0 pointer-events-none">
+        <div id="yt-player"></div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const btnNo = document.getElementById('btn-no');
+            const btnYes = document.getElementById('btn-yes');
+            const btnToStep3 = document.getElementById('btn-to-step-3');
+            const secretForm = document.getElementById('secret-form');
+            const step1Card = document.getElementById('step-1');
+            const noHint = document.getElementById('no-hint');
+            const musicToggle = document.getElementById('music-toggle');
+
+            const teasingPhrases = [
+                "Ха-ха, попробуй-ка ещё раз выбрать «нет» 🙈",
+                "Неа, эта кнопка сегодня не работает 😉",
+                "Ну ты чего, нажимай лучше «Да» ♥",
+                "Она всё равно убежит! Давай на «Да» ✨",
+                "Почти поймала, но нет 😄",
+                "Сдавайся, у тебя нет выбора 💔"
+            ];
+            let noAttempts = 0;
+
+            /* 1. Убегающая кнопка "Нет" */
+            function moveNoButton(e) {
+                if (e) e.preventDefault();
+                if (!isMusicPlaying) startMusic();
+
+                const cardRect = step1Card.getBoundingClientRect();
+                const btnRect = btnNo.getBoundingClientRect();
+
+                const padding = 24;
+                const maxX = Math.max(padding, cardRect.width - btnRect.width - padding);
+                const maxY = Math.max(padding, cardRect.height - btnRect.height - padding);
+
+                const randomX = Math.floor(Math.random() * (maxX - padding + 1)) + padding;
+                const randomY = Math.floor(Math.random() * (maxY - padding + 1)) + padding;
+
+                btnNo.style.position = 'absolute';
+                btnNo.style.left = randomX + 'px';
+                btnNo.style.top = randomY + 'px';
+
+                const scale = Math.min(1.35, 1 + (noAttempts + 1) * 0.05);
+                btnYes.style.transform = `scale(${scale})`;
+
+                noHint.textContent = teasingPhrases[noAttempts % teasingPhrases.length];
+                noAttempts++;
+            }
+
+            btnNo.addEventListener('mouseenter', moveNoButton);
+            btnNo.addEventListener('touchstart', moveNoButton, { passive: false });
+            btnNo.addEventListener('click', moveNoButton);
+
+            /* 2. Переходы между экранами */
+            function goToStep(stepNumber) {
+                document.querySelectorAll('.step-section').forEach(sec => {
+                    sec.classList.remove('active');
+                });
+                const target = document.getElementById('step-' + stepNumber);
+                if (target) {
+                    target.classList.add('active');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            }
+
+            btnYes.addEventListener('click', () => {
+                if (!isMusicPlaying) startMusic();
+                createHeartBurst();
+                goToStep(2);
+            });
+
+            btnToStep3.addEventListener('click', () => {
+                goToStep(3);
+                setTimeout(() => {
+                    document.getElementById('secret-input').focus();
+                }, 300);
+            });
+
+            /* 3. Проверка кодового слова "гулм" */
+            secretForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                const input = document.getElementById('secret-input');
+                const errorMsg = document.getElementById('secret-error');
+                const value = input.value.trim().toLowerCase();
+
+                const validWords = ['гулм', 'гулм♥', 'gulm'];
+
+                if (validWords.includes(value)) {
+                    errorMsg.classList.add('hidden');
+                    createHeartBurst();
+                    goToStep(4);
+                } else {
+                    errorMsg.classList.remove('hidden');
+                    input.classList.remove('shake-anim');
+                    void input.offsetWidth;
+                    input.classList.add('shake-anim');
+                    input.focus();
+                }
+            });
+
+            /* 4. Музыка Konsta - Alohida */
+            let isMusicPlaying = false;
+            let synthLoop = null;
+            let pianoSynth = null;
+            let ytPlayer = null;
+            let isYtReady = false;
+            const customAudio = document.getElementById('custom-audio');
+            const musicBars = document.getElementById('music-bars');
+            const musicStatusText = document.getElementById('music-status-text');
+
+            const ytScript = document.createElement('script');
+            ytScript.src = "https://www.youtube.com/iframe_api";
+            document.head.appendChild(ytScript);
+
+            window.onYouTubeIframeAPIReady = function() {
+                ytPlayer = new YT.Player('yt-player', {
+                    height: '1',
+                    width: '1',
+                    videoId: 'phw7l511PRk',
+                    playerVars: {
+                        autoplay: 0,
+                        controls: 0,
+                        loop: 1,
+                        playlist: 'phw7l511PRk',
+                        playsinline: 1
+                    },
+                    events: {
+                        onReady: function() {
+                            isYtReady = true;
+                            ytPlayer.setVolume(65);
+                        }
+                    }
+                });
+            };
+
+            let hasCustomAudio = false;
+            customAudio.addEventListener('canplaythrough', () => {
+                hasCustomAudio = true;
+            });
+
+            async function startMusic() {
+                if (isMusicPlaying) return;
+                isMusicPlaying = true;
+                musicBars.classList.add('playing');
+                musicStatusText.textContent = 'Konsta — Alohida ♫';
+
+                if (hasCustomAudio) {
+                    customAudio.volume = 0.65;
+                    customAudio.play().catch(() => {});
+                    return;
+                }
+
+                if (isYtReady && ytPlayer && typeof ytPlayer.playVideo === 'function') {
+                    try {
+                        ytPlayer.playVideo();
+                        return;
+                    } catch (e) {}
+                }
+
+                try {
+                    if (typeof Tone !== 'undefined') {
+                        await Tone.start();
+                        const reverb = new Tone.Reverb({ decay: 4.5, wet: 0.45 }).toDestination();
+                        pianoSynth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: 'sine' },
+                            envelope: { attack: 0.15, decay: 0.8, sustain: 0.3, release: 2.2 },
+                            volume: -12
+                        }).connect(reverb);
+
+                        const notes = [
+                            { time: '0:0:0', note: ['F3', 'A3', 'C4', 'E4'], dur: '2n' },
+                            { time: '0:2:0', note: ['G4'], dur: '4n' },
+                            { time: '0:3:0', note: ['E4'], dur: '4n' },
+                            { time: '1:0:0', note: ['E3', 'G3', 'B3', 'D4'], dur: '2n' },
+                            { time: '1:2:0', note: ['F4'], dur: '4n' },
+                            { time: '1:3:0', note: ['D4'], dur: '4n' },
+                            { time: '2:0:0', note: ['D3', 'F3', 'A3', 'C4'], dur: '2n' },
+                            { time: '2:2:0', note: ['E4'], dur: '4n' },
+                            { time: '2:3:0', note: ['C4'], dur: '4n' },
+                            { time: '3:0:0', note: ['C3', 'E3', 'G3', 'B3'], dur: '1m' }
+                        ];
+
+                        synthLoop = new Tone.Part((time, value) => {
+                            pianoSynth.triggerAttackRelease(value.note, value.dur, time);
+                        }, notes);
+
+                        synthLoop.loop = true;
+                        synthLoop.loopEnd = '4m';
+                        Tone.Transport.bpm.value = 68;
+                        synthLoop.start(0);
+                        Tone.Transport.start();
+                    }
+                } catch (err) {}
+            }
+
+            function stopMusic() {
+                isMusicPlaying = false;
+                musicBars.classList.remove('playing');
+                musicStatusText.textContent = 'Konsta — Alohida';
+
+                if (hasCustomAudio) customAudio.pause();
+                if (isYtReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
+                    ytPlayer.pauseVideo();
+                }
+                if (typeof Tone !== 'undefined' && Tone.Transport.state === 'started') {
+                    Tone.Transport.pause();
+                }
+            }
+
+            musicToggle.addEventListener('click', () => {
+                if (isMusicPlaying) stopMusic();
+                else startMusic();
+            });
+
+            const memoryVideo = document.getElementById('memory-video');
+            let wasPlayingBeforeVideo = false;
+            if (memoryVideo) {
+                memoryVideo.addEventListener('play', () => {
+                    if (isMusicPlaying) {
+                        wasPlayingBeforeVideo = true;
+                        stopMusic();
+                    }
+                });
+                memoryVideo.addEventListener('pause', () => {
+                    if (wasPlayingBeforeVideo) {
+                        wasPlayingBeforeVideo = false;
+                        startMusic();
+                    }
+                });
+                memoryVideo.addEventListener('ended', () => {
+                    if (wasPlayingBeforeVideo) {
+                        wasPlayingBeforeVideo = false;
+                        startMusic();
+                    }
+                });
+            }
+
+            /* 5. Парящие сердечки */
+            function initFloatingHearts() {
+                const container = document.getElementById('particles-container');
+                const symbols = ['♥', '♡', '🌸', '✨'];
+
+                setInterval(() => {
+                    const el = document.createElement('div');
+                    el.className = 'floating-particle text-[#b56576]';
+                    el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                    el.style.left = Math.random() * 100 + 'vw';
+                    el.style.fontSize = (Math.random() * 14 + 12) + 'px';
+                    const duration = Math.random() * 7 + 8;
+                    el.style.animationDuration = duration + 's';
+
+                    container.appendChild(el);
+                    setTimeout(() => el.remove(), duration * 1000);
+                }, 900);
+            }
+
+            function createHeartBurst() {
+                const container = document.getElementById('particles-container');
+                for (let i = 0; i < 18; i++) {
+                    const el = document.createElement('div');
+                    el.className = 'floating-particle text-[#b56576]';
+                    el.textContent = '♥';
+                    el.style.left = (20 + Math.random() * 60) + 'vw';
+                    el.style.fontSize = (Math.random() * 16 + 16) + 'px';
+                    el.style.animationDuration = (Math.random() * 3 + 3) + 's';
+                    container.appendChild(el);
+                    setTimeout(() => el.remove(), 6000);
+                }
+            }
+
+            initFloatingHearts();
+        });
+    </script>
+</body>
+</html>
